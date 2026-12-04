@@ -64,3 +64,75 @@ DexTouch/
 │           └── xml/accessibility_service.xml
 ├── backups/
 └── README.md
+```
+## Compilación manual en Termux
+
+DexTouch puede compilarse directamente desde Android utilizando Termux, sin Gradle ni un ordenador.
+
+### Requisitos
+
+- OpenJDK y javac.
+- Android SDK Platform 36 (`android.jar`).
+- AAPT2 compatible con Termux.
+- D8, zipalign y apksigner.
+- Una clave propia de firma para generar APK instalables.
+
+El directorio `tools/` contiene herramientas locales y no está incluido en el repositorio público. Cada desarrollador debe preparar su propio entorno.
+
+### 1. Compilar recursos
+
+```bash
+cd ~/DexTouch
+mkdir -p build/classes build/dex output
+
+tools/aapt2 compile \
+  --dir app/src/main/res \
+  -o build/resources.zip
+
+tools/aapt2 link \
+  -o build/unsigned.apk \
+  --manifest app/src/main/AndroidManifest.xml \
+  -I tools/android-36/android.jar \
+  --min-sdk-version 30 \
+  --target-sdk-version 36 \
+  build/resources.zip
+javac -source 8 -target 8 \
+  -classpath tools/android-36/android.jar \
+  -d build/classes \
+  $(find app/src/main/java -name "*.java")
+
+d8 --lib tools/android-36/android.jar \
+  --min-api 30 \
+  --output build/dex \
+  $(find build/classes -name "*.class")
+cp build/unsigned.apk build/DexTouch-unsigned.apk
+
+cd build/dex
+zip -q ../DexTouch-unsigned.apk classes.dex
+cd ~/DexTouch
+
+zipalign -f 4 \
+  build/DexTouch-unsigned.apk \
+  output/DexTouch-aligned.apk
+
+read -rsp "Contraseña del keystore: " KS_PASS
+echo
+read -rsp "Contraseña de la clave: " KEY_PASS
+echo
+
+apksigner sign \
+  --ks dex-touch.keystore \
+  --ks-key-alias dextouch \
+  --ks-pass env:KS_PASS \
+  --key-pass env:KEY_PASS \
+  --v1-signing-enabled true \
+  --v2-signing-enabled true \
+  --v3-signing-enabled true \
+  --out output/DexTouch.apk \
+  output/DexTouch-aligned.apk
+
+unset KS_PASS KEY_PASS
+
+apksigner verify --verbose output/DexTouch.apk
+
+```
