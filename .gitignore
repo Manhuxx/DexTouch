@@ -1,0 +1,20 @@
+# Claves privadas
+*.keystore
+*.jks
+*.pem
+*.key
+
+# Copia completa local
+DexTouch-source.zip
+
+# Archivos generados
+build/
+output/
+*.apk
+*.class
+*.dex
+
+# Archivos temporales
+*.log
+.DS_Store
+tools/

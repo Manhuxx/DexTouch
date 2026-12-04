@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DexTouch</string>
+    <string name="service_description">Permite enviar gestos táctiles a una pantalla externa mediante Samsung DeX.</string>
+</resources>
