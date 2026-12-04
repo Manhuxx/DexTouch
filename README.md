@@ -79,6 +79,52 @@ DexTouch puede compilarse directamente desde Android utilizando Termux, sin Grad
 
 El directorio `tools/` contiene herramientas locales y no está incluido en el repositorio público. Cada desarrollador debe preparar su propio entorno.
 
+### Compatibilidad de AAPT2 en Termux
+
+AAPT2 puede presentar errores de compatibilidad con las bibliotecas de Termux. DexTouch utiliza dependencias aisladas para resolver este problema sin modificar las bibliotecas del sistema.
+
+Versiones verificadas:
+
+| Paquete | Versión |
+|---|---|
+| abseil-cpp | 20260817.0 |
+| libprotobuf | 2:36.2-1 |
+| fmt | 1:12.2.1 |
+
+#### Preparar las dependencias
+
+```bash
+cd ~/DexTouch/tools
+mkdir -p abseil-new
+cd abseil-new
+apt download abseil-cpp=20260817.0 libprotobuf=2:36.2-1 fmt=1:12.2.1
+for package in ./*.deb; do dpkg-deb -x "$package" root; done
+```
+
+#### Crear el wrapper AAPT2
+
+```bash
+cd ~/DexTouch
+cat > tools/aapt2 <<'EOF'
+#!/data/data/com.termux/files/usr/bin/bash
+ROOT="$HOME/DexTouch/tools/abseil-new/root/data/data/com.termux/files/usr/lib"
+export LD_LIBRARY_PATH="$ROOT:$PREFIX/lib"
+exec "$PREFIX/bin/aapt2" "$@"
+EOF
+chmod +x tools/aapt2
+```
+
+#### Verificar
+
+```bash
+tools/aapt2 version
+```
+
+La versión comprobada es AAPT2 2.20-android-16.0.0_r4. También se verificó la compilación y el enlace de los recursos reales del proyecto.
+
+**Importante:** las dependencias se extraen localmente y no se instalan en Termux. El directorio `tools/` está excluido de Git mediante `.gitignore`.
+
+
 ### 1. Compilar recursos
 
 ```bash
